@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Твой подарок в Telegram</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:system-ui,sans-serif;color:white;background:radial-gradient(circle at 20% 15%,#334b86,#17254d 45%,#090f24)}
+.card{width:min(440px,100%);padding:32px 24px;text-align:center;border:1px solid #ffffff26;border-radius:28px;background:#ffffff12;backdrop-filter:blur(12px);box-shadow:0 24px 70px #0006}
+.ring{font-size:82px}h1{font-size:27px;margin:12px 0 8px}p{color:#d9e2ff;line-height:1.55}
+button{border:0;border-radius:999px;padding:16px 24px;margin-top:12px;width:100%;font-size:17px;font-weight:700;color:#1b2140;background:linear-gradient(135deg,#ffe9a8,#e8b94f);cursor:pointer}
+#result{margin-top:20px;overflow-wrap:anywhere}a{color:#ffe49a}.small{font-size:12px;color:#b9c6e8;margin-top:18px}
+</style></head><body><main class="card">
+<div class="ring">💍</div><h1>Твой подарок — кольцо!</h1>
+<p>Нажми кнопку, чтобы открыть подарок. Если захочешь показать своё местоположение на карте, браузер отдельно попросит разрешение.</p>
+<button id="claim">Забрать подарок</button><section id="result" aria-live="polite"></section>
+<p class="small">Геолокация не включается скрытно. Без твоего разрешения координаты не будут получены и никуда не отправляются.</p>
+</main><script>
+const button=document.getElementById('claim'),result=document.getElementById('result');
+button.addEventListener('click',()=>{
+ result.innerHTML='<p>🎁 Подарок открыт! 💍</p>';
+ if(!navigator.geolocation){result.innerHTML+='<p>Браузер не поддерживает геолокацию.</p>';return;}
+ result.innerHTML+='<p>Чтобы показать твоё местоположение, разреши доступ в запросе браузера.</p>';
+ button.disabled=true;
+ navigator.geolocation.getCurrentPosition(pos=>{
+  const lat=pos.coords.latitude,lon=pos.coords.longitude;
+  const map=`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`;
+  result.innerHTML=`<p><strong>Твоё местоположение:</strong><br>${lat.toFixed(5)}, ${lon.toFixed(5)}</p><p><a href="${map}" target="_blank" rel="noopener">Открыть точку на карте</a></p><button id="share" type="button">Поделиться местоположением</button>`;
+  document.getElementById('share').addEventListener('click',async()=>{
+   const text=`Моё местоположение: ${map}`;
+   if(navigator.share){try{await navigator.share({title:'Моё местоположение',text,url:map});}catch(e){}}
+   else if(navigator.clipboard){try{await navigator.clipboard.writeText(text);alert('Ссылка скопирована. Отправь её тому, кому доверяешь.');}catch(e){alert(text);}}
+   else alert(text);
+  });button.disabled=false;
+ },err=>{
+  const m={1:'Доступ отклонён. Можно продолжить без геолокации.',2:'Не удалось определить местоположение. Попробуй ещё раз.',3:'Истекло время ожидания.'};
+  result.innerHTML+=`<p>${m[err.code]||'Не удалось получить местоположение.'}</p>`;button.disabled=false;
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+});
+</script></body></html>
